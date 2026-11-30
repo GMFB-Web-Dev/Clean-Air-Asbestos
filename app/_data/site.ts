@@ -30,7 +30,7 @@ export const services: Record<string, Service> = {
     slug: "class-a-b-removal", navTitle: "Class A & B Asbestos Removal", title: "Class A & B Asbestos Removal",
     heroEyebrow: "Start With Clear Guidance", heroTitle: "LICENSED CLASS A & B ASBESTOS REMOVAL",
     heroText: "Clear Air provides licensed asbestos removal for both friable and non-friable materials, helping clients manage regulated site work safely, clearly, and with the right controls in place.",
-    heroImage: "/assets/live/d4ee61d9023242a4980669ce804cb7d9b82a583c.png",
+    heroImage: "/assets/live/asbestos-floor-sanding-hero.png",
     introEyebrow: "LICENSED FRIABLE & NON-FRIABLE ASBESTOS REMOVAL", introTitle: "CLASS A & B ASBESTOS REMOVAL",
     intro: [
       "Clear Air provides Class A and Class B asbestos removal for residential, commercial, and regulated sites across Wellington and the wider region. With over 25 years of experience, the team helps clients manage asbestos safely, clearly, and in line with the required process.",

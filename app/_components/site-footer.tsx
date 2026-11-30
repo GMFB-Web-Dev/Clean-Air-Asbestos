@@ -8,7 +8,7 @@ const logos = [
   ["/assets/live/6fa32d81a385ddb246cfabbc5abf20ac6476bae5-scaled.png", "Tōtika"],
   ["/assets/live/d9b1fcc242ed9d1d1c9a15d5c4a11fbb06bc9763.jpg", "Site Safe"],
   ["/assets/live/b451ef3e85283c527f97018708f3af0a25581f0a.png", "NZDAA"],
-  ["/assets/live/af3fc14472542ec1921c5db471be91e457c06f39.png", "SiteWise"],
+  ["/assets/live/sitewise-2026-27.png", "SiteWise"],
   ["/assets/live/33ec1f055799b4d5a8bf2907e0a16f801b4e6945.png", "FAMANZ"],
 ] as const;
 
