@@ -1,50 +1,11 @@
 import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "Clear Air website privacy policy.",
-};
-
-const Suggested = () => <strong>Suggested text: </strong>;
-
-export default function PrivacyPolicyPage() {
-  return (
-    <main id="content" className="legal-page">
-      <div className="section-shell">
-        <h1>Privacy Policy</h1>
-        <h2>We are not good at this</h2>
-        <p><Suggested />Our website address is: https://clearair.co.nz.</p>
-
-        <h2>Comments</h2>
-        <p><Suggested />When visitors leave comments on the site we collect the data shown in the comments form, and also the visitor’s IP address and browser user agent string to help spam detection.</p>
-        <p>An anonymized string created from your email address (also called a hash) may be provided to the Gravatar service to see if you are using it. The Gravatar service privacy policy is available here: https://automattic.com/privacy/. After approval of your comment, your profile picture is visible to the public in the context of your comment.</p>
-
-        <h2>Media</h2>
-        <p><Suggested />If you upload images to the website, you should avoid uploading images with embedded location data (EXIF GPS) included. Visitors to the website can download and extract any location data from images on the website.</p>
-
-        <h2>Cookies</h2>
-        <p><Suggested />If you leave a comment on our site you may opt-in to saving your name, email address and website in cookies. These are for your convenience so that you do not have to fill in your details again when you leave another comment. These cookies will last for one year.</p>
-        <p>If you visit our login page, we will set a temporary cookie to determine if your browser accepts cookies. This cookie contains no personal data and is discarded when you close your browser.</p>
-        <p>When you log in, we will also set up several cookies to save your login information and your screen display choices. Login cookies last for two days, and screen options cookies last for a year. If you select “Remember Me”, your login will persist for two weeks. If you log out of your account, the login cookies will be removed.</p>
-        <p>If you edit or publish an article, an additional cookie will be saved in your browser. This cookie includes no personal data and simply indicates the post ID of the article you just edited. It expires after 1 day.</p>
-
-        <h2>Embedded content from other websites</h2>
-        <p><Suggested />Articles on this site may include embedded content (e.g. videos, images, articles, etc.). Embedded content from other websites behaves in the exact same way as if the visitor has visited the other website.</p>
-        <p>These websites may collect data about you, use cookies, embed additional third-party tracking, and monitor your interaction with that embedded content, including tracking your interaction with the embedded content if you have an account and are logged in to that website.</p>
-
-        <h2>Who we share your data with</h2>
-        <p><Suggested />If you request a password reset, your IP address will be included in the reset email.</p>
-
-        <h2>How long we retain your data</h2>
-        <p><Suggested />If you leave a comment, the comment and its metadata are retained indefinitely. This is so we can recognize and approve any follow-up comments automatically instead of holding them in a moderation queue.</p>
-        <p>For users that register on our website (if any), we also store the personal information they provide in their user profile. All users can see, edit, or delete their personal information at any time (except they cannot change their username). Website administrators can also see and edit that information.</p>
-
-        <h2>What rights you have over your data</h2>
-        <p><Suggested />If you have an account on this site, or have left comments, you can request to receive an exported file of the personal data we hold about you, including any data you have provided to us. You can also request that we erase any personal data we hold about you. This does not include any data we are obliged to keep for administrative, legal, or security purposes.</p>
-
-        <h2>Where your data is sent</h2>
-        <p><Suggested />Visitor comments may be checked through an automated spam detection service.</p>
-      </div>
-    </main>
-  );
-}
+import { canonical } from "@/lib/site-policy";
+export const metadata: Metadata={title:"Privacy Policy | Clear Air",description:"How Clear Air handles website enquiries, personal information, cookies and analytics.",alternates:{canonical:canonical("/privacy-policy")},robots:{index:false,follow:false}};
+export default function PrivacyPolicy(){ return <main id="content" className="legal-page"><div className="section-shell">
+<h1>Privacy Policy</h1><p>Clear Air Asbestos Management Limited operates clearair.co.nz. This notice explains how personal information is collected and used when you visit our website or contact us.</p>
+<h2>Personal information we collect and why</h2><p>The enquiry form asks for your email, optional name and optional message. We use these details to respond, discuss your project and arrange follow-up. Without contact information we may be unable to respond. Please do not include unrelated or sensitive personal information in your message.</p><p>Our hosting and security services may process technical information such as IP address, device and browser information, requested pages and security events to deliver and maintain the site and prevent abuse.</p>
+<h2>Enquiries and service providers</h2><p>Vercel hosts this website. Cloudflare Turnstile checks for automated or abusive form submissions. Resend transports enquiry information to Clear Air by email. The current website does not store new enquiries in a separate submission database; enquiry emails and business records may be retained for follow-up and applicable business or legal purposes. Historical website enquiry records may remain in restricted legacy archives.</p><p>Authorised website support staff may access information if needed to maintain or troubleshoot the site. Providers may process information outside New Zealand. We aim to protect information and retain it only for its purpose or applicable obligations. Provider privacy information: <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> and <a href="https://resend.com/legal/privacy-policy">Resend</a>.</p>
+<h2 id="analytics">Analytics and cookies</h2><p>We use Google Analytics and Microsoft Clarity to understand website use and interaction patterns, including clicks on phone and external website links, heatmaps and session activity. These providers may use cookies and process browser and device details and pages visited. We mark enquiry forms for masking in Clarity. Enquiry form details are not sent as analytics event data. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://privacy.microsoft.com/en-us/privacystatement">Microsoft Privacy Statement</a>.</p><p>Analytics may be on by default for eligible New Zealand visits where browser preferences can be remembered; other or unknown locations require an explicit choice. The Analytics preferences control at the bottom of the page enables or disables future tracking on this site in your browser. It does not delete information already collected. Supported browser privacy signals keep analytics disabled.</p>
+<h2>External content and maps</h2><p>Linked or embedded maps, social and third-party services may process information according to their own privacy policies.</p>
+<h2>Access, correction and contact</h2><p>You may ask to access or correct personal information we hold about you. Contact Clear Air at <a href="mailto:info@clearair.co.nz">info@clearair.co.nz</a>, <a href="tel:+64277755005">027 775 5005</a>, Wellington region. For privacy concerns you may also contact the <a href="https://www.privacy.org.nz/">Office of the Privacy Commissioner</a>.</p>
+</div></main>;}

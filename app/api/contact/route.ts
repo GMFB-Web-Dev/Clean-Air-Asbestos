@@ -1,110 +1,73 @@
 import { Resend } from "resend";
-
-import { ContactConfirmationEmail } from "@/emails/contact-confirmation";
 import { ContactEnquiryEmail } from "@/emails/contact-enquiry";
+import { isTurnstileTestKey, verifyTurnstile } from "@/lib/turnstile";
+import { exactRecipient, contactFailureRecord, type ContactStage, type ContactErrorClass } from "@/lib/contact-diagnostics";
 
-const CONTACT_EMAIL = process.env.CONTACT_EMAIL_TO ?? "info@clearair.co.nz";
-const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ?? "Clear Air Website <website@weblaunch.co.nz>";
-const CONTROL_CHARACTERS = /[\r\n\0]/;
-
-function value(form: FormData, key: string) {
-  const result = form.get(key);
-  return typeof result === "string" ? result.trim() : "";
+const HOST = "clearair.co.nz";
+const recipientAllowlist = ["info@clearair.co.nz"];
+const knownFormIds = ["clearair-contact"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/;
+const buckets = new Map<string,{count:number;expiry:number}>();
+const maxBody = 20_000;
+const headers = {"Cache-Control":"no-store"};
+const failMessage = "We couldn’t send your message. Please try again or call 027 775 5005.";
+function reply(ok: boolean, message: string, status: number) {return Response.json({ok,message},{status,headers});}
+async function readBounded(request: Request) {
+  if (!request.headers.get("content-type")?.includes("application/json") || Number(request.headers.get("content-length")) > maxBody || !request.body) return null;
+  const reader=request.body.getReader(); let text=""; let length=0; const decoder=new TextDecoder();
+  try {
+    for (;;) { const {done,value}=await reader.read(); if (done) break; length+=value.byteLength; if (length>maxBody){await reader.cancel();return null;} text+=decoder.decode(value,{stream:true});}
+    text+=decoder.decode();
+    const input=JSON.parse(text);
+    return input && typeof input==="object" && !Array.isArray(input) ? input as Record<string,unknown> : null;
+  } catch {return null;} finally {reader.releaseLock();}
 }
+function limited(email:string) {
+  const now=Date.now();
+  for (const [key,b] of buckets) if (b.expiry<=now) buckets.delete(key);
+  if (buckets.size>=2048&&!buckets.has(email)) return true;
+  const b=buckets.get(email)??{count:0,expiry:now+300000};
+  if (b.count>=12) return true; b.count++;buckets.set(email,b);return false;
+}
+function textField(value:unknown,max:number){return typeof value==="string"&&value.length<=max&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value)?value.trim():null;}
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
-    return Response.json({ message: "This form can only be submitted from the Clear Air website." }, { status: 403 });
+  let requestId: unknown;
+  function fail(stage:ContactStage,errorClass:ContactErrorClass,message:string,status:number,providerStatus?:unknown){
+    console.warn(JSON.stringify(contactFailureRecord({stage,errorClass,status,requestId,formId:"clearair-contact",knownFormIds,providerStatus})));
+    return reply(false,message,status);
   }
-
-  let form: FormData;
+  const host=request.headers.get("host")??new URL(request.url).host;
+  const origin=request.headers.get("origin");
+  if (origin&&origin!==`https://${host}`&&origin!==`http://${host}`) return fail("origin","origin_mismatch",failMessage,403);
+  const input=await readBounded(request); requestId=input?.submissionId;
+  if (!input||typeof requestId!=="string"||!UUID.test(requestId)||input.website) return fail("parse","bad_form",failMessage,400);
+  const name=textField(input.name,100),email=textField(input.email,254),message=textField(input.message,5000);
+  if (name===null||!email||!EMAIL.test(email)||message===null||(input.privacy!==null&&input.privacy!==undefined&&input.privacy!=="read")) return fail("parse","invalid_fields","Please enter a valid email and check your other details.",422);
+  const mode=process.env.CONTACT_MODE,vercelEnv=process.env.VERCEL_ENV;
+  const isLocal=!process.env.VERCEL&&!vercelEnv&&/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(host);
+  const fixture=mode==="fixture"&&(isLocal||vercelEnv==="preview");
+  const live=mode==="resend-live"&&vercelEnv==="production"&&host.toLowerCase()===HOST&&origin===`https://${HOST}`;
+  if (!fixture&&!live) return fail("configuration","mode_unavailable",failMessage,503);
+  const key=process.env.RESEND_API_KEY,from=process.env.CONTACT_FROM_EMAIL,recipient=exactRecipient(process.env.CONTACT_TO_EMAIL,recipientAllowlist);
+  const secret=process.env.TURNSTILE_SECRET_KEY,siteKey=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  if (!secret||!siteKey||isTurnstileTestKey(secret)!==fixture||isTurnstileTestKey(siteKey)!==fixture) return fail("configuration","challenge_config",failMessage,503);
+  if (live&&(!key||!from||!recipient)) return fail("configuration","mail_config",failMessage,503);
+  if (limited(email.toLowerCase())) return fail("rate_limit","rate_limited","Please wait before trying again.",429);
+  const token=typeof input.turnstileToken==="string"?input.turnstileToken:null;
+  const check=await verifyTurnstile({secret,token,hostname:HOST,fixture});
+  if (check==="unavailable") return fail("turnstile","challenge_unavailable","The security check is unavailable. Try again shortly.",503);
+  if (check!=="valid") return fail("turnstile","challenge_invalid","Please complete the security check and try again.",422);
+  if (fixture) return reply(true,"Simulated enquiry validated. No email was sent.",200);
+  if (!live||!key||!from||!recipient) return fail("configuration","mail_config",failMessage,503);
+  // Only the confirmed office address receives an enquiry; no automatic customer confirmation.
+  const resend=new Resend(key);
   try {
-    form = await request.formData();
-  } catch {
-    return Response.json({ message: "The form submission could not be read." }, { status: 400 });
-  }
-
-  const name = value(form, "name");
-  const email = value(form, "email");
-  const message = value(form, "message");
-  const consent = value(form, "consent");
-  const company = value(form, "company");
-  const providedSubmissionId = value(form, "submissionId");
-
-  if (company) {
-    return Response.json({ message: "Thanks — your message has been sent to the Clear Air team." });
-  }
-
-  const validName = name.length >= 2 && name.length <= 120 && !CONTROL_CHARACTERS.test(name);
-  const validEmail = email.length <= 254 && /^\S+@\S+\.\S+$/.test(email) && !CONTROL_CHARACTERS.test(email);
-  const validMessage = message.length >= 10 && message.length <= 5000 && !message.includes("\0");
-
-  if (!validName || !validEmail || !validMessage || consent !== "on") {
-    return Response.json({ message: "Please complete every required field with valid details." }, { status: 400 });
-  }
-
-  if (!process.env.RESEND_API_KEY) {
-    console.error("Contact form email delivery is unavailable because RESEND_API_KEY is not configured.");
-    return Response.json(
-      { message: "Email delivery is temporarily unavailable. Please call 027 775 5005 or email info@clearair.co.nz." },
-      { status: 503 },
-    );
-  }
-
-  const submissionId = /^[0-9a-f-]{36}$/i.test(providedSubmissionId)
-    ? providedSubmissionId
-    : crypto.randomUUID();
-  const resend = new Resend(process.env.RESEND_API_KEY);
-
-  try {
-    const { error } = await resend.batch.send(
-      [
-        {
-          from: FROM_EMAIL,
-          to: CONTACT_EMAIL,
-          replyTo: email,
-          subject: `New website enquiry from ${name}`,
-          react: ContactEnquiryEmail({ email, message, name }),
-          tags: [
-            { name: "source", value: "website" },
-            { name: "type", value: "contact_notification" },
-          ],
-        },
-        {
-          from: FROM_EMAIL,
-          to: email,
-          replyTo: CONTACT_EMAIL,
-          subject: "We’ve received your message | Clear Air",
-          react: ContactConfirmationEmail({ message, name }),
-          tags: [
-            { name: "source", value: "website" },
-            { name: "type", value: "contact_confirmation" },
-          ],
-        },
-      ],
-      { idempotencyKey: `clear-air-contact-${submissionId}`, batchValidation: "strict" },
-    );
-
-    if (error) {
-      console.error("Contact form email delivery failed.", {
-        errorName: error.name,
-        statusCode: error.statusCode,
-      });
-      return Response.json(
-        { message: "We couldn’t send your message right now. Please call 027 775 5005 or email info@clearair.co.nz." },
-        { status: 502 },
-      );
-    }
-  } catch (error) {
-    console.error("Contact form email delivery failed unexpectedly.", error instanceof Error ? error.message : "Unknown error");
-    return Response.json(
-      { message: "We couldn’t send your message right now. Please call 027 775 5005 or email info@clearair.co.nz." },
-      { status: 502 },
-    );
-  }
-
-  return Response.json({
-    message: "Thanks — your message has been sent. We’ve emailed you a confirmation and the Clear Air team will be in touch.",
-  });
+    const subject=`Website enquiry from ${name.replace(/[\r\n]+/g," ") || "website visitor"}`;
+    const response=await resend.emails.send({from,to:[recipient],replyTo:email,subject,react:ContactEnquiryEmail({name:name||"Not supplied",email,message:message||"Not supplied"}),text:`New Clear Air website enquiry\n\nName: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,tags:[{name:"type",value:"contact-enquiry"}]},{idempotencyKey:`clearair-contact/${requestId}`,signal:AbortSignal.timeout(7500)});
+    if (response.data?.id) return reply(true,"Thanks — your message has been sent. We’ll be in touch soon.",200);
+    const status=response.error?.statusCode??0;
+    return fail("delivery",status===429||status>=500?"provider_unavailable":"provider_rejected",failMessage,502,status);
+  } catch {return fail("delivery","delivery_error",failMessage,502);}
 }

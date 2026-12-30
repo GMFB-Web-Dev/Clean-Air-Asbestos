@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canonical } from "@/lib/site-policy";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { AreasSection, ProcessSection } from "../_components/sections";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   const { slug } = await params;
   const service = services[slug];
   if (!service) return {};
-  return { title: service.title, description: service.heroText };
+  return { title: service.title, description: service.heroText, alternates:{canonical:canonical(`/${slug}`)} };
 }
 
 const classA = ["Friable asbestos materials", "Higher-risk asbestos removal", "Containment and controlled work areas", "Strict safety procedures", "WorkSafe notification where required", "Independent assessor guidance where needed"];

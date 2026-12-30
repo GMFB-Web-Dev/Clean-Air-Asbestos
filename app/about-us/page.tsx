@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { canonical } from "@/lib/site-policy";
 import Image from "next/image";
 import { Certifications, ProcessSection, ValuesSection } from "../_components/sections";
 import { Hero } from "../_components/hero";
@@ -6,7 +7,7 @@ import { Reveal } from "../_components/reveal";
 import { ButtonLink, Eyebrow } from "../_components/ui";
 import { team } from "../_data/site";
 
-export const metadata: Metadata = { title: "About Clear Air", description: "Meet the family-led Clear Air team and learn about more than 25 years of asbestos and hazardous materials experience." };
+export const metadata: Metadata = { alternates:{canonical:canonical("/about-us")}, title: "About Clear Air", description: "Meet the family-led Clear Air team and learn about more than 25 years of asbestos and hazardous materials experience." };
 
 export default function AboutPage() {
   return <main id="content"><Hero eyebrow="Start With Clear Guidance" title="BUILT ON EXPERIENCE, TRUST & FAMILY VALUES" text="Clear Air is built on over 25 years of experience, strong family values, and a practical approach to safe, responsible site work." image="/assets/live/attachment-6.png" />

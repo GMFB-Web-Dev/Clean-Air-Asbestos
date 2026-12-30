@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { canonical } from "@/lib/site-policy";
+export const metadata: Metadata={alternates:{canonical:canonical("/")}};
 import Image from "next/image";
 import { Certifications, ContactSection, ProcessSection, ServicesGrid, ValuesSection } from "./_components/sections";
 import { Hero } from "./_components/hero";

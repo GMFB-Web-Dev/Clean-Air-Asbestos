@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { canonical } from "@/lib/site-policy";
 import Image from "next/image";
 import { ContactForm } from "../_components/contact-form";
 import { Hero } from "../_components/hero";
 import { Reveal } from "../_components/reveal";
 import { Eyebrow } from "../_components/ui";
 
-export const metadata: Metadata = { title: "Contact Clear Air", description: "Contact Clear Air for practical asbestos removal and hazardous-material guidance across Wellington." };
+export const metadata: Metadata = { alternates:{canonical:canonical("/contact-us")}, title: "Contact Clear Air", description: "Contact Clear Air for practical asbestos removal and hazardous-material guidance across Wellington." };
 
 export default function ContactPage() {
   return <main id="content"><Hero eyebrow="Start With Clear Guidance" title="PLAN YOUR NEXT STEP WITH CONFIDENCE" text="Get in touch with the Clear Air team to discuss your site, ask questions, or arrange the next step. We’ll help you understand what may be required and guide you through the process with clear, practical advice." image="/assets/live/attachment-5.png" />

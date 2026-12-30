@@ -13,7 +13,7 @@ const logos = [
 ] as const;
 
 export function SiteFooter() {
-  const pathname = usePathname();
+  const pathname = usePathname().replace(/\/$/, "") || "/";
 
   return (
     <footer className="site-footer">
@@ -34,7 +34,7 @@ export function SiteFooter() {
       <div className="footer-bottom">
         <a href="https://www.gmfb.co.nz/" target="_blank" rel="noreferrer">2026 Developed by GMFB Ltd. All right reserved.</a>
         <Link href="/privacy-policy">Privacy Policy</Link>
-        <span>Terms of Service</span>
+        <Link href="/privacy-policy#analytics">Cookie Settings</Link><Link href="/sitemap.xml">Site Map</Link>
       </div>
     </footer>
   );
